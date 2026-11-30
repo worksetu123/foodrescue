@@ -3,6 +3,28 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Food Rescue", page_icon="🍲", layout="wide")
+
+# ---------- animated background ----------
+st.markdown(
+    """
+    <style>
+    @keyframes flow {
+        0%   { background-position: 0% 50%; }
+        50%  { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    .stApp {
+        background: linear-gradient(120deg, #e8f5e9, #fff8e1, #ffe9d6, #e3f4ea, #fff3cd);
+        background-size: 400% 400%;
+        animation: flow 18s ease infinite;
+    }
+    [data-testid="stSidebar"] { background: rgba(255,255,255,0.55); backdrop-filter: blur(6px); }
+    [data-testid="stHeader"] { background: transparent; }
+    @media (prefers-reduced-motion: reduce) { .stApp { animation: none; } }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 ss = st.session_state
 
 
