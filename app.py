@@ -1,6 +1,7 @@
 import hashlib, math, random
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="Food Rescue", page_icon="🍲", layout="wide")
 
@@ -31,6 +32,100 @@ ss = st.session_state
 def t(en, hi):
     return hi if ss.get("lang") == "hi" else en
 
+
+# ---------- page polish + cooking hero animation ----------
+st.markdown(
+    """
+    <style>
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .block-container { animation: fadeUp 0.7s ease both; }
+    [data-testid="stMetric"] { background: rgba(255,255,255,0.6); border-radius: 14px; padding: 10px 16px; transition: transform 0.2s ease; }
+    [data-testid="stMetric"]:hover { transform: translateY(-3px) scale(1.02); }
+    @media (prefers-reduced-motion: reduce) { .block-container { animation: none; } }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+HERO = """
+<style>
+html, body { margin: 0; background: transparent; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { display: flex; flex-direction: column; align-items: center; }
+.scene { position: relative; width: 420px; height: 230px; transform-origin: top center; }
+svg { position: absolute; left: 0; top: 0; width: 420px; height: 230px; }
+.pan { transform-origin: 350px 125px; animation: tilt 2.4s ease-in-out infinite; }
+@keyframes tilt { 0%, 100% { transform: rotate(0); } 18% { transform: rotate(5deg); } 36% { transform: rotate(-1deg); } 55% { transform: rotate(0); } }
+.ladle { transform-origin: 245px 12px; animation: stir 1.6s ease-in-out infinite alternate; }
+@keyframes stir { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flick 0.35s ease-in-out infinite alternate; }
+@keyframes flick { from { transform: scaleY(0.8) scaleX(1.05); } to { transform: scaleY(1.15) scaleX(0.92); } }
+.steam { fill: none; stroke: #9aa5a0; stroke-width: 4; stroke-linecap: round; opacity: 0; animation: steam 3s ease-out infinite; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-38px); } }
+.it { position: absolute; left: var(--x); top: 96px; font-size: 24px; line-height: 1; opacity: 0; animation: toss 2.4s infinite; animation-delay: var(--d); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #f2b632; font-size: 0; }
+.grain { width: 10px; height: 5px; border-radius: 50%; background: #fffdf4; border: 1px solid #e6dcc0; font-size: 0; }
+@keyframes toss {
+  0%   { opacity: 0; transform: translate(0, 8px) rotate(0); animation-timing-function: ease-out; }
+  10%  { opacity: 1; }
+  45%  { opacity: 1; transform: translate(var(--dx), -88px) rotate(var(--r)); animation-timing-function: ease-in; }
+  90%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 2), 8px) rotate(calc(var(--r) * 2)); }
+}
+.tag { margin-top: -4px; color: #5a4a1f; font-weight: 600; font-size: 15px; letter-spacing: 0.3px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .pan, .ladle, .flame, .steam, .it { animation: none; } .it { opacity: 0; } }
+</style>
+<div class="wrap">
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 420 230">
+      <g transform="translate(0,0)"><path class="flame" d="M150 216 Q140 200 153 188 Q155 202 167 208 Q165 216 150 216Z" fill="#ff8a1f"/></g>
+      <g transform="translate(40,0)"><path class="flame" d="M150 216 Q140 200 153 188 Q155 202 167 208 Q165 216 150 216Z" fill="#ff6a1a" style="animation-delay:-0.1s"/></g>
+      <g transform="translate(80,0)"><path class="flame" d="M150 216 Q140 200 153 188 Q155 202 167 208 Q165 216 150 216Z" fill="#ff8a1f" style="animation-delay:-0.2s"/></g>
+      <g transform="translate(120,0)"><path class="flame" d="M150 216 Q140 200 153 188 Q155 202 167 208 Q165 216 150 216Z" fill="#ff6a1a" style="animation-delay:-0.05s"/></g>
+      <g class="pan">
+        <rect x="348" y="117" width="62" height="9" rx="4" fill="#8a5a2b"/>
+        <rect x="52" y="116" width="24" height="8" rx="4" fill="#35383d"/>
+        <path d="M70 122 C86 205 334 205 350 122 Z" fill="#35383d"/>
+        <path d="M100 150 C124 188 296 188 320 150" stroke="#4a4e55" stroke-width="3" fill="none"/>
+        <ellipse cx="210" cy="122" rx="140" ry="13" fill="#4a4e55"/>
+        <ellipse cx="210" cy="123" rx="128" ry="10" fill="#e8b23a"/>
+        <ellipse cx="160" cy="124" rx="6" ry="2.5" fill="#fffdf4"/><ellipse cx="190" cy="127" rx="6" ry="2.5" fill="#fffdf4"/>
+        <ellipse cx="236" cy="125" rx="6" ry="2.5" fill="#fffdf4"/><ellipse cx="266" cy="123" rx="6" ry="2.5" fill="#fffdf4"/>
+        <ellipse cx="215" cy="119" rx="6" ry="2.5" fill="#fffdf4"/>
+      </g>
+      <g transform="translate(0,0)"><path class="steam" d="M130 104 q-8 -12 0 -22 q8 -10 0 -20" style="animation-delay:0s"/></g>
+      <g transform="translate(40,0)"><path class="steam" d="M130 104 q-8 -12 0 -22 q8 -10 0 -20" style="animation-delay:-1s"/></g>
+      <g transform="translate(130,0)"><path class="steam" d="M130 104 q-8 -12 0 -22 q8 -10 0 -20" style="animation-delay:-2s"/></g>
+      <g transform="translate(170,0)"><path class="steam" d="M130 104 q-8 -12 0 -22 q8 -10 0 -20" style="animation-delay:-1.5s"/></g>
+      <g class="ladle">
+        <line x1="245" y1="12" x2="206" y2="118" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="245" cy="12" r="6" fill="#8a5a2b"/>
+        <ellipse cx="204" cy="121" rx="15" ry="9" fill="#b8bcc2"/>
+      </g>
+    </svg>
+    <div class="it" style="--x:150px;--d:0s;--dx:-24px;--r:-200deg">🍚</div>
+    <div class="it" style="--x:185px;--d:0.35s;--dx:18px;--r:160deg">🥕</div>
+    <div class="it" style="--x:215px;--d:0.7s;--dx:-14px;--r:-240deg">🌶️</div>
+    <div class="it" style="--x:245px;--d:1.05s;--dx:26px;--r:200deg">🍅</div>
+    <div class="it" style="--x:170px;--d:1.4s;--dx:20px;--r:-180deg">🧅</div>
+    <div class="it dot" style="--x:200px;--d:0.15s;--dx:-18px;--r:0deg">.</div>
+    <div class="it dot" style="--x:230px;--d:0.5s;--dx:16px;--r:0deg">.</div>
+    <div class="it dot" style="--x:175px;--d:0.9s;--dx:-10px;--r:0deg">.</div>
+    <div class="it dot" style="--x:255px;--d:1.25s;--dx:-22px;--r:0deg">.</div>
+    <div class="it grain" style="--x:160px;--d:0.25s;--dx:22px;--r:300deg">.</div>
+    <div class="it grain" style="--x:195px;--d:0.6s;--dx:-20px;--r:-280deg">.</div>
+    <div class="it grain" style="--x:225px;--d:0.95s;--dx:14px;--r:320deg">.</div>
+    <div class="it grain" style="--x:260px;--d:1.3s;--dx:-16px;--r:-300deg">.</div>
+    <div class="it grain" style="--x:180px;--d:1.7s;--dx:18px;--r:260deg">.</div>
+  </div>
+  <div class="tag">__TAG__</div>
+</div>
+<script>
+  const sc = document.getElementById("scene");
+  const k = Math.min(1, (window.innerWidth - 10) / 420);
+  sc.style.transform = "scale(" + k + ")";
+  sc.style.marginBottom = (230 * (k - 1)) + "px";
+</script>
+"""
 
 # ---------- demo data (fictional city; replace with your own) ----------
 AREAS = {  # name: (hindi, lat, lon)
@@ -215,6 +310,7 @@ role = st.sidebar.radio(t("I am a", "मैं हूँ"), list(ROLES), format_
 
 st.title("🍲 " + t("Food Rescue", "फूड रेस्क्यू"))
 st.caption(t("Surplus food from donors, moved by the municipal corporation, to people who need it.", "दानकर्ताओं का बचा खाना, नगर निगम के ज़रिए, ज़रूरतमंदों तक।"))
+components.html(HERO.replace("__TAG__", t("Surplus food, to a hungry plate", "बचा खाना, ज़रूरतमंद की थाली तक")), height=275)
 m1, m2, m3 = st.columns(3)
 m1.metric(t("Donations", "कुल दान"), len(ss.donations))
 m2.metric(t("Portions waiting", "इंतज़ार में खाना"), sum(d["qty"] for d in ss.donations if d["status"] == "Available"))
