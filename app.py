@@ -1,9 +1,13 @@
-import hashlib, math, random
+import hashlib, json, math, random, re
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Food Rescue", page_icon="🍲", layout="wide")
+st.set_page_config(
+    page_title="Food Rescue", page_icon="🍲", layout="wide",
+    menu_items={"Get help": None, "Report a bug": None,
+                "About": "**Food Rescue** · surplus food from donors, moved by the municipal corporation, to people who need it."},
+)
 
 # ---------- animated food / recipe background (pure SVG + CSS, no assets) ----------
 from urllib.parse import quote
@@ -110,6 +114,76 @@ st.markdown(
     </style>
     """,
     unsafe_allow_html=True,
+)
+
+# ---------- brand: fonts, logo, sidebar + button styling ----------
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+    .stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp button, .stApp input, .stApp textarea {
+        font-family: 'Poppins', 'Noto Sans Devanagari', system-ui, sans-serif;
+    }
+    .stApp h2, .stApp h3 { font-weight: 600; color: #7a3e0a; }
+    [data-testid="stSidebar"] { background: linear-gradient(180deg, rgba(255,255,255,.80), rgba(255,243,222,.80));
+        backdrop-filter: blur(8px); border-right: 1px solid rgba(232,89,12,.15); }
+    .fr-side-h { font: 600 11px/1 'Poppins', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #a86a1d; margin: 18px 0 8px; }
+    .fr-side-note { font: 400 12px/1.5 'Poppins', sans-serif; color: #7a5a22; background: rgba(255,255,255,.6);
+        border: 1px dashed rgba(232,89,12,.35); border-radius: 12px; padding: 10px 12px; margin-top: 22px; }
+    [data-testid="stSidebar"] [role="radiogroup"] { gap: 8px; }
+    [data-testid="stSidebar"] [role="radiogroup"] label { flex: 1; background: rgba(255,255,255,.78); border: 1px solid rgba(232,89,12,.18);
+        border-radius: 12px; padding: 10px 14px; margin: 0; cursor: pointer; transition: all .18s ease; }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover { transform: translateX(3px); border-color: #e8590c; box-shadow: 0 4px 14px rgba(232,89,12,.15); }
+    [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: linear-gradient(90deg, #e8590c, #f08c00);
+        border-color: transparent; box-shadow: 0 6px 16px rgba(232,89,12,.30); }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color: #fff !important; font-weight: 600; }
+    .stButton > button[kind="primary"], button[data-testid="stBaseButton-primary"] { background: linear-gradient(90deg, #e8590c, #f08c00);
+        border: 0; color: #fff; border-radius: 12px; font-weight: 600; box-shadow: 0 6px 16px rgba(232,89,12,.30); }
+    [data-testid="stSlider"] [role="slider"] { background: #e8590c; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+LOGO = (
+    '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e8590c"/></linearGradient></defs>'
+    '<circle cx="32" cy="32" r="30" fill="url(#g)"/><circle cx="32" cy="32" r="29" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>'
+    '<path d="M11 37h42c-1 11-9 17-21 17S12 48 11 37z" fill="#fff"/><path d="M11 37h42" stroke="#2f9e44" stroke-width="3" stroke-linecap="round"/>'
+    '<path class="heart" d="M32 34C20 26 22 15 29 17c2 .6 3 2.4 3 2.4s1-1.8 3-2.4c7-2 9 9-3 17z" fill="#2f9e44" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+)
+
+_FONTS = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Rozha+One&family=Poppins:wght@400;500&display=swap"
+_COMMON = (
+    "html,body{margin:0;background:transparent}"
+    ".heart{transform-box:fill-box;transform-origin:center;animation:beat 1.4s ease-in-out infinite}"
+    "@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}"
+    "@keyframes shine{to{background-position:300% 0}}"
+    "@keyframes float{50%{transform:translateY(-4px)}}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+)
+
+HEAD_HTML = (
+    f'<link href="{_FONTS}" rel="stylesheet"><style>{_COMMON}'
+    ".h{display:flex;align-items:center;gap:16px;padding:4px 2px}"
+    ".h svg{width:74px;height:74px;flex:none;filter:drop-shadow(0 8px 12px rgba(232,89,12,.35));animation:float 4s ease-in-out infinite}"
+    ".t{font-family:'Fraunces','Rozha One',serif;font-weight:800;font-size:clamp(34px,7vw,58px);line-height:1.08;"
+    "background:linear-gradient(90deg,#e8590c,#f08c00,#2f9e44,#e8590c);background-size:300% 100%;"
+    "-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 9s linear infinite}"
+    ".hi .t{font-family:'Rozha One','Fraunces',serif;font-weight:400}"
+    ".s{font-family:'Poppins',system-ui,sans-serif;color:#6b4e16;font-size:14.5px;margin-top:4px}"
+    f'</style><div class="h __CLS__">{LOGO}<div><div class="t">__TITLE__</div><div class="s">__SUB__</div></div></div>'
+)
+
+BRAND_HTML = (
+    f'<link href="{_FONTS}" rel="stylesheet"><style>{_COMMON}'
+    ".b{display:flex;align-items:center;gap:12px;padding:4px 2px 0}"
+    ".b svg{width:52px;height:52px;flex:none;filter:drop-shadow(0 4px 8px rgba(232,89,12,.35))}"
+    ".n{font-family:'Fraunces','Rozha One',serif;font-weight:800;font-size:24px;line-height:1.05;"
+    "background:linear-gradient(90deg,#e8590c,#f08c00);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}"
+    ".t{font-family:'Poppins',sans-serif;font-size:11.5px;color:#7a5a22;margin-top:3px}"
+    f'</style><div class="b">{LOGO}<div><div class="n">__TITLE__</div><div class="t">__TAG__</div></div></div>'
 )
 
 HERO = """
@@ -237,16 +311,63 @@ def km(a, b):
     return 12742 * math.asin(math.sqrt(h))
 
 
-# ---------- AI feature 1: food safety check ----------
+# ---------- AI feature 1: food safety check (Gemini, with offline fallback) ----------
+def gemini_check(data, mime, food):
+    """Ask Gemini to rate visual freshness. Returns dict or None (no key / error)."""
+    try:
+        key = st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        return None
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=key)
+        prompt = (
+            f"You help a food-donation app. The donor says this is: {food}. Look at the photo. "
+            'Reply ONLY with JSON: {"is_food": true or false, "freshness": integer 0-100 '
+            "(visual freshness: mould, discolouration, dryness, spoilage signs), "
+            '"note": "one short sentence"}. This is only a visual estimate.'
+        )
+        part = types.Part.from_bytes(data=data, mime_type=mime)
+        try:
+            first = st.secrets["GEMINI_MODEL"]
+        except Exception:
+            first = "gemini-3.5-flash"
+        for model in [first, "gemini-2.5-flash"]:
+            try:
+                r = client.models.generate_content(model=model, contents=[part, prompt])
+                txt = re.sub(r"```(?:json)?", "", r.text or "")
+                out = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
+                fresh = max(0, min(100, int(out["freshness"])))
+                if not out.get("is_food", True):
+                    fresh = 0
+                return {"fresh": fresh, "note": str(out.get("note", ""))[:200]}
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return None
+
+
 def safety(food, hours, photo):
     base = FOODS[food][0]
     left = base - hours
-    fresh = 100
-    if photo:  # demo stand-in for a vision model: deterministic score from the image
-        fresh = 70 + int(hashlib.md5(photo.getvalue()).hexdigest(), 16) % 31
+    fresh, note, src = 100, "", "demo"
+    if photo:
+        cache = ss.setdefault("ai_cache", {})
+        k = hashlib.md5(photo.getvalue()).hexdigest() + food
+        if k not in cache:
+            with st.spinner(t("Checking photo with AI...", "AI फोटो जाँच रहा है...")):
+                res = gemini_check(photo.getvalue(), photo.type or "image/jpeg", food)
+            if res:
+                cache[k] = res
+        if k in cache:
+            fresh, note, src = cache[k]["fresh"], cache[k]["note"], "gemini"
+        else:  # no key or error: deterministic demo score
+            fresh = 70 + int(hashlib.md5(photo.getvalue()).hexdigest(), 16) % 31
     score = max(0, min(100, left / base * 100)) * fresh / 100
-    verdict = "unsafe" if left <= 0 else "urgent" if score < 40 else "safe"
-    return left, score, verdict
+    verdict = "unsafe" if left <= 0 or fresh == 0 else "urgent" if score < 40 else "safe"
+    return left, score, verdict, note, src
 
 
 # ---------- AI feature 2: nearest recipient + shortest route ----------
@@ -292,7 +413,9 @@ def donor_view():
         photo = st.file_uploader(t("Food photo (AI safety check)", "खाने की फोटो (AI सुरक्षा जाँच)"), type=["jpg", "jpeg", "png"])
         if photo:
             st.image(photo, width=220)
-        left, score, verdict = safety(food, hours, photo)
+        left, score, verdict, note, src = safety(food, hours, photo)
+        if photo:
+            st.caption(("🤖 Gemini: " + note) if src == "gemini" else t("Demo score (AI key not connected)", "डेमो स्कोर (AI key जुड़ी नहीं)"))
         st.progress(int(score), text=t(f"Freshness score: {int(score)}/100", f"ताज़गी स्कोर: {int(score)}/100"))
         if verdict == "unsafe":
             st.error(t("Not safe to donate. Please discard.", "दान के लिए सुरक्षित नहीं है। कृपया फेंक दें।"))
@@ -369,12 +492,22 @@ def need_view():
 
 
 # ---------- layout ----------
-ss.lang = "hi" if st.sidebar.radio("Language / भाषा", ["English", "हिन्दी"]) == "हिन्दी" else "en"
-ROLES = {"donor": t("Donor", "दानकर्ता"), "muni": t("Municipal Corporation", "नगर निगम"), "need": t("Person in need", "ज़रूरतमंद")}
-role = st.sidebar.radio(t("I am a", "मैं हूँ"), list(ROLES), format_func=ROLES.get)
+ss.lang = "hi" if ss.get("lang_choice") == "हिन्दी" else "en"
+ROLES = {"donor": t("🍽️ Donor", "🍽️ दानकर्ता"), "muni": t("🏛️ Municipal Corporation", "🏛️ नगर निगम"), "need": t("🤝 Person in need", "🤝 ज़रूरतमंद")}
+TITLE = t("Food Rescue", "फूड रेस्क्यू")
+with st.sidebar:
+    components.html(BRAND_HTML.replace("__TITLE__", TITLE).replace("__TAG__", t("Surplus food, to hungry plates", "बचा खाना, भूखे की थाली तक")), height=84)
+    st.markdown(f'<div class="fr-side-h">{t("Language", "भाषा")}</div>', unsafe_allow_html=True)
+    st.radio("lang", ["English", "हिन्दी"], key="lang_choice", horizontal=True, label_visibility="collapsed")
+    st.markdown(f'<div class="fr-side-h">{t("I am a", "मैं हूँ")}</div>', unsafe_allow_html=True)
+    role = st.radio("role", list(ROLES), format_func=ROLES.get, label_visibility="collapsed")
+    st.markdown(f'<div class="fr-side-note">{t("Demo prototype. AI: photo safety check, nearest recipient + route, demand forecast.", "डेमो प्रोटोटाइप। AI: फोटो से सुरक्षा जाँच, सबसे पास का रिसीवर + रूट, माँग का अनुमान।")}</div>', unsafe_allow_html=True)
 
-st.title("🍲 " + t("Food Rescue", "फूड रेस्क्यू"))
-st.caption(t("Surplus food from donors, moved by the municipal corporation, to people who need it.", "दानकर्ताओं का बचा खाना, नगर निगम के ज़रिए, ज़रूरतमंदों तक।"))
+components.html(
+    HEAD_HTML.replace("__CLS__", "hi" if ss.lang == "hi" else "en").replace("__TITLE__", TITLE).replace(
+        "__SUB__", t("Surplus food from donors, moved by the municipal corporation, to people who need it.", "दानकर्ताओं का बचा खाना, नगर निगम के ज़रिए, ज़रूरतमंदों तक।")),
+    height=118,
+)
 components.html(HERO.replace("__TAG__", t("Surplus food, to a hungry plate", "बचा खाना, ज़रूरतमंद की थाली तक")), height=275)
 m1, m2, m3 = st.columns(3)
 m1.metric(t("Donations", "कुल दान"), len(ss.donations))
